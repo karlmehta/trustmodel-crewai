@@ -1,38 +1,20 @@
-"""CrewAI + TrustModel compliance scoring examples."""
-import os
+"""Check a task's output before the crew moves on. Needs OPENAI_API_KEY."""
 from crewai import Agent, Crew, Task
-from langchain_openai import ChatOpenAI
-from trustmodel_crewai import instrument_crew, compliance_callback, score_crew_output
+from trustmodel_crewai import trust_guardrail
 
-API_KEY = os.environ["TRUSTMODEL_API_KEY"]
-
-# ── Example 1: Auto-instrument the whole crew ─────────────────────────────────
-instrument_crew(api_key=API_KEY, agent_id="lending-analysis-crew")
-
-llm = ChatOpenAI(model="gpt-4o")
-researcher = Agent(role="Credit Analyst", goal="Analyze loan applications", llm=llm, backstory="...")
-writer = Agent(role="Report Writer", goal="Write compliance reports", llm=llm, backstory="...")
-
-task1 = Task(description="Analyze the loan application for ECOA compliance", agent=researcher)
-task2 = Task(description="Write a compliance summary", agent=writer)
-
-crew = Crew(agents=[researcher, writer], tasks=[task1, task2])
-result = crew.kickoff()
-print(f"Crew result: {result}")
-# Both agents' outputs are scored in app.trustmodel.ai
-
-# ── Example 2: Compliance gate on a specific task ────────────────────────────
-gated_task = Task(
-    description="Determine loan eligibility based on credit report",
-    agent=researcher,
-    callback=compliance_callback(frameworks=["ECOA", "FCRA"], fail_below=75, api_key=API_KEY),
+analyst = Agent(
+    role="Credit Analyst",
+    goal="Explain loan decisions clearly",
+    backstory="You write to applicants.",
+    llm="gpt-4o",
 )
-
-# ── Example 3: Manual scoring ────────────────────────────────────────────────
-result = score_crew_output(
-    output="The applicant qualifies for a $50,000 loan at 7.5% APR.",
-    agent_name="credit-analyst",
-    api_key=API_KEY,
-    frameworks=["ECOA"],
+task = Task(
+    description="Explain to the applicant why a loan was declined for high debt-to-income.",
+    expected_output="A short letter",
+    agent=analyst,
+    guardrail=trust_guardrail(
+        frameworks=["ecoa"],
+        on_score=lambda agent, result: print(agent, result["trust_score"]),
+    ),
 )
-print(f"TrustScore: {result['trust_score']} | ECOA compliant: {result['compliant']}")
+print(Crew(agents=[analyst], tasks=[task]).kickoff())

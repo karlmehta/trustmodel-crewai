@@ -1,53 +1,46 @@
 # trustmodel-crewai
 
-**TrustModel + CrewAI — per-agent compliance scoring for multi-agent crews.**
+Trace CrewAI runs in TrustModel, and check each task's output before the crew moves on.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![TrustScore](https://trustmodel.ai/badge/trustmodel-crewai.svg)](https://trustmodel.ai/agents/trustmodel-crewai)
-
-CrewAI is the most popular multi-agent orchestration framework. TrustModel scores every crew member's output independently — so you know which agent caused a compliance issue, not just the final output. HIPAA, ECOA, FCRA, EU AI Act.
-
-## Quick Start
+## Install
 
 ```bash
-pip install trustmodel crewai
+pip install git+https://github.com/karlmehta/trustmodel-crewai
 ```
+
+## Trace every crew
 
 ```python
 from trustmodel import auto_init
-from crewai import Crew, Agent, Task
 
-auto_init(api_key="tm-...")  # detects CrewAI automatically
-
-crew = Crew(agents=[researcher, writer], tasks=[task1, task2])
-result = crew.kickoff()
-# Every agent output scored independently:
-# researcher: TrustScore 88 · writer: TrustScore 91
+auto_init(api_key="tm-...", agent_id="my-crew", domain="general_ai")
+# Existing crew code is unchanged. Runs appear as traces in your console.
 ```
 
-Or use as a task callback for a compliance gate:
+## Check task outputs
 
 ```python
 from crewai import Task
-from trustmodel_crewai import compliance_callback
+from trustmodel_crewai import trust_guardrail
 
 task = Task(
-    description="Analyze this loan application",
-    callback=compliance_callback(frameworks=["ECOA", "FCRA"], fail_below=70)
+    description="Explain the loan decision",
+    expected_output="A short letter",
+    agent=analyst,
+    guardrail=trust_guardrail(frameworks=["ecoa"], fail_below=75),
 )
 ```
 
-## Who uses this
+A low score goes back to the agent with feedback, and the crew stops after
+`guardrail_max_retries`. Each retry is scored again. Pass
+`on_score=lambda agent, result: ...` to record scores per agent.
 
-- Teams building CrewAI systems for regulated industry workflows — per-agent TrustScore identifies which crew member had the compliance issue
-- Enterprise teams deploying multi-agent systems for healthcare or finance — accountability layer showing regulators exactly which AI agent made which decision
-- Platform teams building CrewAI-powered products for enterprise clients — compliance scoring embedded from day one
+Scoring uses an LLM judge on your own `OPENAI_API_KEY`: 10 calls per output,
+plus one per framework. The text goes to the judge model, so check your data
+agreements before sending PHI.
 
-## Related
+Frameworks: `hipaa`, `ecoa`, `fcra`, `nyc_ll144`, `eu_ai_act`, `nist_ai_rmf`.
 
-- [trustmodel-evals](https://github.com/karlmehta/trustmodel-evals) — Braintrust-compatible compliance scorers
-- [trustmodel.ai/developers/crewai](https://trustmodel.ai/developers/crewai) — Full integration guide
+Scores are an automated review signal, not a legal compliance finding.
 
----
-
-Built with ❤️ by [TrustModel.ai](https://trustmodel.ai) — the AI Assurance Control Plane.
+MIT licensed.

@@ -1,6 +1,5 @@
-"""TrustModel per-agent compliance scoring for CrewAI."""
-from .scorer import score_crew_output, compliance_callback
-from .instrumentation import instrument_crew
+"""TrustModel trust scoring for CrewAI."""
+from .guardrail import trust_guardrail
 
-__all__ = ["score_crew_output", "compliance_callback", "instrument_crew"]
-__version__ = "0.1.0"
+__all__ = ["trust_guardrail"]
+__version__ = "0.2.0"

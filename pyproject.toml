@@ -1,16 +1,28 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
-build-backend = "setuptools.backends.legacy:build"
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "trustmodel-crewai"
-version = "0.1.0"
-description = "TrustModel per-agent compliance trust scoring for CrewAI"
+version = "0.2.0"
+description = "TrustModel tracing and trust scoring for CrewAI"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
 requires-python = ">=3.10"
-dependencies = ["trustmodel>=3.0.0", "crewai>=0.28.0"]
+dependencies = [
+    "trustmodel[telemetry]>=3.12.1",
+    "crewai>=1.10.1",
+    # Not on PyPI yet. Replace with "trustmodel-evals>=0.2.0" once published;
+    # PyPI rejects uploads that depend on a git URL.
+    "trustmodel-evals @ git+https://github.com/karlmehta/trustmodel-evals",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
 
 [project.urls]
 Homepage = "https://trustmodel.ai/developers/crewai"
 Repository = "https://github.com/karlmehta/trustmodel-crewai"
+
+[tool.setuptools.packages.find]
+where = ["src"]
